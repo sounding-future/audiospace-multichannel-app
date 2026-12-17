@@ -19,7 +19,9 @@ import { fileURLToPath } from 'node:url';
 import { log } from './log.mjs';
 import { startUpdates } from './updates.mjs';
 
-const PRODUCT = 'Sounding Future 3D Audio Space | multichannel';
+// Title bar of the window, with the version. The installed name (package.json, productName) stays
+// as it is: a new one would install into a new folder, without the testers' sign-in and setup.
+const TITLE = `Sounding Future AudioSpace | multichannel ${app.getVersion()}`;
 const SITE = 'https://audiospace.soundingfuture.com';
 // The central sign-in of Sounding Future; it and the pages it leads to (Google, …) stay in the window
 const SIGN_IN = 'https://auth.soundingfuture.com';
@@ -119,7 +121,7 @@ app.whenReady().then(async () => {
 	window = new BrowserWindow({
 		width: 1680,
 		height: 960,
-		title: PRODUCT,
+		title: TITLE,
 		// Dark from the first frame, no white flash
 		backgroundColor: '#0a0a0a',
 		show: false,
@@ -196,10 +198,10 @@ function appChrome() {
 function siteWindow() {
 	const contents = window.webContents;
 	window.once('ready-to-show', () => window.show());
-	// The page title follows the website, with the product in front
+	// Always the app and its version, whatever page is shown
 	window.on('page-title-updated', (event, title) => {
 		event.preventDefault();
-		window.setTitle(title && !title.startsWith('3D AudioSpace') ? `${PRODUCT} · ${title}` : PRODUCT);
+		window.setTitle(TITLE);
 	});
 	const history = contents.navigationHistory;
 	const back = () => history.canGoBack() && history.goBack();
