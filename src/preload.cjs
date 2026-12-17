@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Sounding Future. GPL-3.0-only, see LICENSE.
 const { contextBridge, ipcRenderer } = require('electron');
 
-const version = process.argv.find((arg) => arg.startsWith('--sf-app-version='))?.split('=')[1] ?? null;
+const argument = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
+const version = argument('sf-app-version');
 
-contextBridge.exposeInMainWorld('sfAudio', {
+// Only pages of AudioSpace itself get the bridge; the sign-in and any other page get nothing
+if (location.origin === argument('sf-site-origin')) contextBridge.exposeInMainWorld('sfAudio', {
 	/** Version of this app, e.g. "0.1.0". The lab shell has none. */
 	version,
 	/** Starts the output process. Its answers arrive through onEvent. */

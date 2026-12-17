@@ -62,19 +62,32 @@ function startOutput() {
 		stream?.setEncoding('utf8').on('data', (chunk) => log.info('audio:', chunk.trim()));
 	}
 	output.on('message', (message) => {
-		if (message.type === 'ready') {
-			ready = message;
-			log.info('audio: ready', message);
-		}
-		if (message.type === 'error') log.warn('audio: error', message.message);
-		window?.webContents.send('audio:event', message);
+		if (message.type === 'ready') ready = message;
+		toSite(message);
+		logOutput(message);
 	});
 	output.on('exit', (code) => {
 		output = null;
 		ready = null;
 		log.info('audio: process ended', code);
-		window?.webContents.send('audio:event', { type: 'exit', code });
+		toSite({ type: 'exit', code });
 	});
+}
+
+/** Messages of the audio output go to pages of AudioSpace only, not to the sign-in or other pages. */
+function toSite(message) {
+	if (!window || window.isDestroyed()) return;
+	try {
+		if (new URL(window.webContents.getURL()).origin !== ORIGIN) return;
+	} catch {
+		return;
+	}
+	window.webContents.send('audio:event', message);
+}
+
+function logOutput(message) {
+	if (message.type === 'ready') log.info('audio: ready', message);
+	if (message.type === 'error') log.warn('audio: error', message.message);
 }
 
 /** Ends the output process: the ASIO driver would otherwise keep it, and its files, open. */
@@ -115,7 +128,7 @@ app.whenReady().then(async () => {
 			contextIsolation: true,
 			nodeIntegration: false,
 			sandbox: true,
-			additionalArguments: [`--sf-app-version=${app.getVersion()}`],
+			additionalArguments: [`--sf-app-version=${app.getVersion()}`, `--sf-site-origin=${ORIGIN}`],
 		},
 	});
 
@@ -124,7 +137,8 @@ app.whenReady().then(async () => {
 	// Google, …) the window follows it. Redirects of the server (sign-in, /switch) are not affected.
 	window.webContents.on('will-navigate', (event, url) => {
 		const target = new URL(url);
-		if (!['https:', 'http:'].includes(target.protocol)) return event.preventDefault();
+		// The installed app follows encrypted addresses only
+		if (target.protocol !== 'https:' && !(target.protocol === 'http:' && !app.isPackaged)) return event.preventDefault();
 		if (target.origin === ORIGIN || target.origin === LOGIN) return;
 		const from = new URL(window.webContents.getURL() || ORIGIN).origin;
 		if (from === ORIGIN) {
@@ -144,7 +158,7 @@ app.whenReady().then(async () => {
 	ipcMain.on('audio:start', (event) => {
 		if (!fromSite(event)) return;
 		if (!output) startOutput();
-		else if (ready) event.sender.send('audio:event', ready);
+		else if (ready) toSite(ready);
 	});
 	ipcMain.on('audio:message', (event, message) => {
 		if (!fromSite(event) || typeof message !== 'object' || !message) return;

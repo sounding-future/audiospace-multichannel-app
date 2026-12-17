@@ -1,7 +1,7 @@
 {
 	"name": "audiospace-multichannel-app",
 	"productName": "Sounding Future 3D Audio Space multichannel",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"description": "Plays multichannel works of Sounding Future AudioSpace on your own speakers.",
 	"homepage": "https://audiospace.soundingfuture.com",
 	"repository": "github:sounding-future/audiospace-multichannel-app",
