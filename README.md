@@ -29,6 +29,7 @@ speaker setup) comes from the website.
 npm ci
 npm start
 npm start -- --site=http://localhost:3001   # another AudioSpace, e.g. a local one
+npm run dist                                # Windows installer in dist/
 ```
 
 `src/main.mjs` is the window, `src/preload.cjs` the bridge the website sees (`window.sfAudio`),

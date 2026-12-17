@@ -11,12 +11,58 @@
 	"type": "module",
 	"main": "src/main.mjs",
 	"scripts": {
-		"start": "electron ."
+		"start": "electron .",
+		"dist": "electron-builder --win --x64 --publish never"
 	},
 	"dependencies": {
 		"audify": "1.10.1"
 	},
 	"devDependencies": {
-		"electron": "45.7.0"
+		"electron": "45.7.0",
+		"electron-builder": "26.18.0"
+	},
+	"build": {
+		"appId": "com.soundingfuture.audiospace.multichannel",
+		"productName": "Sounding Future 3D Audio Space multichannel",
+		"copyright": "Copyright (C) 2026 Sounding Future",
+		"directories": {
+			"output": "dist",
+			"buildResources": "build"
+		},
+		"files": [
+			"src/**/*",
+			"package.json",
+			"LICENSE",
+			"THIRD-PARTY-NOTICES.md",
+			"licenses/**",
+			"!node_modules/audify/{vendor,src,build/Release/obj}/**",
+			"!node_modules/audify/{CMakeLists.txt,binding.gyp}"
+		],
+		"asarUnpack": [
+			"src/audio/**",
+			"node_modules/audify/**",
+			"node_modules/bindings/**",
+			"node_modules/file-uri-to-path/**"
+		],
+		"npmRebuild": false,
+		"win": {
+			"target": [
+				{
+					"target": "nsis",
+					"arch": [
+						"x64"
+					]
+				}
+			],
+			"icon": "build/icon.png"
+		},
+		"nsis": {
+			"oneClick": true,
+			"perMachine": false,
+			"artifactName": "SF-AudioSpace-multichannel-Setup-${version}.${ext}",
+			"shortcutName": "Sounding Future 3D Audio Space multichannel",
+			"uninstallDisplayName": "Sounding Future 3D Audio Space multichannel",
+			"deleteAppDataOnUninstall": false
+		}
 	}
 }

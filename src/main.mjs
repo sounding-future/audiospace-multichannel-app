@@ -96,7 +96,7 @@ app.whenReady().then(async () => {
 		// Dark from the first frame, no white flash
 		backgroundColor: '#0a0a0a',
 		show: false,
-		icon: here('../build/icon.png'),
+		icon: here('./icon.png'),
 		webPreferences: {
 			preload: here('./preload.cjs'),
 			contextIsolation: true,
