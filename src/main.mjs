@@ -16,6 +16,8 @@ import { app, BrowserWindow, Menu, ipcMain, nativeTheme, session, shell } from '
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { log } from './log.mjs';
+import { startUpdates } from './updates.mjs';
 
 const PRODUCT = 'Sounding Future 3D Audio Space | multichannel';
 const SITE = 'https://audiospace.soundingfuture.com';
@@ -44,22 +46,33 @@ let output = null;
 let window = null;
 // The output process says "ready" once; a page loaded again later still needs to hear it
 let ready = null;
+// When the page last sent audio: an update is not offered into the music
+let lastAudio = 0;
 
 function startOutput() {
 	// The app's own binary, run as plain Node: a real second process, nothing else to install
 	output = spawn(process.execPath, [unpacked('./audio/output-process.mjs')], {
 		env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-		stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+		stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
 		serialization: 'advanced',
 		windowsHide: true,
 	});
+	// What the audio process prints ends up in the log
+	for (const stream of [output.stdout, output.stderr]) {
+		stream?.setEncoding('utf8').on('data', (chunk) => log.info('audio:', chunk.trim()));
+	}
 	output.on('message', (message) => {
-		if (message.type === 'ready') ready = message;
+		if (message.type === 'ready') {
+			ready = message;
+			log.info('audio: ready', message);
+		}
+		if (message.type === 'error') log.warn('audio: error', message.message);
 		window?.webContents.send('audio:event', message);
 	});
 	output.on('exit', (code) => {
 		output = null;
 		ready = null;
+		log.info('audio: process ended', code);
 		window?.webContents.send('audio:event', { type: 'exit', code });
 	});
 }
@@ -135,7 +148,10 @@ app.whenReady().then(async () => {
 	});
 	ipcMain.on('audio:message', (event, message) => {
 		if (!fromSite(event) || typeof message !== 'object' || !message) return;
-		if (message.type === 'pcm') message.data = Buffer.from(message.data);
+		if (message.type === 'pcm') {
+			message.data = Buffer.from(message.data);
+			lastAudio = Date.now();
+		}
 		if (output?.connected) output.send(message);
 	});
 
@@ -144,6 +160,8 @@ app.whenReady().then(async () => {
 		const cut = cookie.indexOf('=');
 		await session.defaultSession.cookies.set({ url: ORIGIN, name: cookie.slice(0, cut), value: cookie.slice(cut + 1), httpOnly: true });
 	}
+	log.info('start', app.getVersion(), process.platform, process.getSystemVersion());
+	startUpdates({ log, window: () => window, lastAudio: () => lastAudio, stopOutput });
 	await window.loadURL(start);
 });
 
@@ -193,4 +211,6 @@ function siteWindow() {
 }
 
 app.on('window-all-closed', () => app.quit());
+// Before an update installs on closing, the audio process must be gone: it would lock the files
+app.on('before-quit', stopOutput);
 app.on('quit', stopOutput);

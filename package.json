@@ -1,7 +1,7 @@
 {
 	"name": "audiospace-multichannel-app",
 	"productName": "Sounding Future 3D Audio Space multichannel",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Plays multichannel works of Sounding Future AudioSpace on your own speakers.",
 	"homepage": "https://audiospace.soundingfuture.com",
 	"repository": "github:sounding-future/audiospace-multichannel-app",
@@ -12,10 +12,12 @@
 	"main": "src/main.mjs",
 	"scripts": {
 		"start": "electron .",
-		"dist": "electron-builder --win --x64 --publish never"
+		"dist": "electron-builder --win --x64 --publish never",
+		"release": "electron-builder --win --x64 --publish always"
 	},
 	"dependencies": {
-		"audify": "1.10.1"
+		"audify": "1.10.1",
+		"electron-updater": "6.8.11"
 	},
 	"devDependencies": {
 		"electron": "45.7.0",
@@ -59,10 +61,18 @@
 		"nsis": {
 			"oneClick": true,
 			"perMachine": false,
-			"artifactName": "SF-AudioSpace-multichannel-Setup-${version}.${ext}",
+			"artifactName": "SF-AudioSpace-multichannel-Setup.${ext}",
 			"shortcutName": "Sounding Future 3D Audio Space multichannel",
 			"uninstallDisplayName": "Sounding Future 3D Audio Space multichannel",
 			"deleteAppDataOnUninstall": false
-		}
+		},
+		"publish": [
+			{
+				"provider": "github",
+				"owner": "sounding-future",
+				"repo": "audiospace-multichannel-app",
+				"releaseType": "draft"
+			}
+		]
 	}
 }
