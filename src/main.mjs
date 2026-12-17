@@ -37,10 +37,11 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 // Native parts cannot run from inside the app archive: the installer unpacks them next to it
 const unpacked = (path) => here(path).replace(/app\.asar([\\/])/, 'app.asar.unpacked$1');
 
+// Development keeps its own storage (sign-in, speaker setup), apart from the installed app;
+// set first, so a running installed app does not count as a second start
+if (!app.isPackaged) app.setPath('userData', join(app.getPath('userData'), 'dev'));
 // The audio interface can be opened by one program only: a second start shows the open window
 if (!app.requestSingleInstanceLock()) app.quit();
-// Development keeps its own storage (sign-in, speaker setup), apart from the installed app
-if (!app.isPackaged) app.setPath('userData', join(app.getPath('userData'), 'dev'));
 
 let output = null;
 let window = null;
