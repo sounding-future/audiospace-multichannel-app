@@ -11,7 +11,8 @@ import { readFileSync } from 'node:fs';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const tag = `v${version}`;
-const run = (command, args) => execFileSync(command, args, { stdio: 'inherit', shell: process.platform === 'win32' });
+// npx is a script on Windows and needs the shell; gh gets its arguments untouched
+const run = (command, args, shell = false) => execFileSync(command, args, { stdio: 'inherit', shell });
 
 const existing = execFileSync('gh', ['release', 'list', '--json', 'tagName', '--jq', '.[].tagName'], { encoding: 'utf8' }).split(/\r?\n/);
 if (existing.includes(tag)) {
@@ -19,7 +20,7 @@ if (existing.includes(tag)) {
 	process.exit(1);
 }
 
-run('npx', ['electron-builder', '--win', '--x64', '--publish', 'never']);
+run('npx', ['electron-builder', '--win', '--x64', '--publish', 'never'], process.platform === 'win32');
 run('gh', [
 	'release', 'create', tag,
 	'dist/SF-AudioSpace-multichannel-Setup.exe',
